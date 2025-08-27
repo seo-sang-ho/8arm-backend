@@ -1,6 +1,6 @@
 # 💪운동(헬스)을 같이 할 친구 찾는 서비스 팔뚝(8Arm)
 
-- 배포 URL : https://app.genj.me
+- 배포 URL : https://app.genj.me (현재 서버 운영 X)
 - Test ID : user1
 - Test PW : 1234
 
