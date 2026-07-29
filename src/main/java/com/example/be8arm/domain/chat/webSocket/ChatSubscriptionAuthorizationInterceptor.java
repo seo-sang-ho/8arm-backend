@@ -56,6 +56,7 @@ public class ChatSubscriptionAuthorizationInterceptor implements ChannelIntercep
 
 	private long authenticatedMemberId(Principal principal) {
 		if (!(principal instanceof Authentication authentication)
+			|| !authentication.isAuthenticated()
 			|| !(authentication.getPrincipal() instanceof UserPrincipal user)
 			|| user.getMember() == null
 			|| user.getMember().getId() == null) {

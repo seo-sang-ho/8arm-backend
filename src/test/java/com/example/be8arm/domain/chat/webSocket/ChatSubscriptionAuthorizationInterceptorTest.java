@@ -86,6 +86,18 @@ class ChatSubscriptionAuthorizationInterceptorTest {
 	}
 
 	@Test
+	void unauthenticatedPrincipalSubscriptionIsDenied() {
+		Authentication authenticated = authentication(2L);
+		Authentication unauthenticated = new UsernamePasswordAuthenticationToken(
+			authenticated.getPrincipal(), "");
+		Message<byte[]> message = subscribe(
+			"/topic/chat/room/10/message", unauthenticated);
+
+		assertThatThrownBy(() -> interceptor.preSend(message, channel))
+			.isInstanceOf(AccessDeniedException.class);
+	}
+
+	@Test
 	void memberCanSubscribeToOwnListTopic() {
 		Message<byte[]> message = subscribe(
 			"/topic/chat/room/list/2/message", authentication(2L));
