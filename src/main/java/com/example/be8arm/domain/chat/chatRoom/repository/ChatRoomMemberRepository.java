@@ -31,12 +31,23 @@ public interface ChatRoomMemberRepository extends JpaRepository<ChatRoomMember, 
 
 	@Transactional
 	@Modifying
-	@Query(value = "UPDATE ChatRoomMember crm SET crm.lastViewMessageId = (SELECT MAX(cm.id) FROM ChatMessage cm WHERE cm.chatRoom.id = :chatRoomId) WHERE crm.chatRoom.id = :chatRoomId")
-	void updateLastViewMessageIdWhenEnterRoom(Long chatRoomId);
+	@Query("""
+		UPDATE ChatRoomMember crm
+		SET crm.lastViewMessageId = (
+			SELECT MAX(cm.id) FROM ChatMessage cm WHERE cm.chatRoom.id = :chatRoomId
+		)
+		WHERE crm.id.chatRoomId = :chatRoomId
+		  AND crm.id.memberId = :memberId
+		""")
+	void updateLastViewMessageIdWhenEnterRoom(long chatRoomId, long memberId);
 
 	@Transactional
 	@Modifying
-	@Query("UPDATE ChatRoomMember crm SET crm.lastViewMessageId = :lastMessageId WHERE crm.id.chatRoomId = :roomId")
-	void setLastViewMessageIdToCurrentIdByRoomId(long roomId, Long lastMessageId);
+	@Query("""
+		UPDATE ChatRoomMember crm
+		SET crm.lastViewMessageId = :lastMessageId
+		WHERE crm.id.chatRoomId = :roomId
+		  AND crm.id.memberId = :memberId
+		""")
+	void setLastViewMessageIdToCurrentIdByRoomId(long roomId, long memberId, Long lastMessageId);
 }
-

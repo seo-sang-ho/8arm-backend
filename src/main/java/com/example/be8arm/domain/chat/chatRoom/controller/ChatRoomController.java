@@ -3,7 +3,6 @@ package com.example.be8arm.domain.chat.chatRoom.controller;
 import java.util.List;
 
 import org.springframework.data.domain.Slice;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -57,9 +56,7 @@ public class ChatRoomController {
 		if (!chatRoomService.existsById(roomId)) {
 			return ResponseEntity.notFound().build();
 		}
-		if (!chatRoomService.isIncludeMe(user.getMember().getId(), roomId)) {
-			return ResponseEntity.status(HttpStatus.FORBIDDEN).body("접근 권한이 없습니다.");
-		}
+		chatRoomService.requireMembership(user.getMember().getId(), roomId);
 
 		ChatRoomMember chatRoomMember = chatRoomService.findChatRoomMemberByChatRoomIdAndMemberId(
 			user.getMember().getId(), roomId);
@@ -72,11 +69,12 @@ public class ChatRoomController {
 	@PutMapping("/{roomId}/updateId")
 	@Operation(summary = "마지막으로 읽은 메세지 최신화")
 	public ResponseEntity<?> updateLastViewId(@PathVariable final long roomId,
+		@AuthenticationPrincipal UserPrincipal user,
 		@RequestParam(value = "lastId", required = false) Long lastMessageId) {
 		if (lastMessageId == null) {
-			chatRoomService.setLastViewMessageIdToLastIdByRoomId(roomId);
+			chatRoomService.setLastViewMessageIdToLastIdByRoomId(roomId, user.getMember().getId());
 		} else {
-			chatRoomService.setLastViewMessageIdToCurrentIdByRoomId(roomId, lastMessageId);
+			chatRoomService.setLastViewMessageIdToCurrentIdByRoomId(roomId, user.getMember().getId(), lastMessageId);
 		}
 		return ResponseEntity.ok("성공");
 	}
@@ -86,16 +84,13 @@ public class ChatRoomController {
 	@ApiResponse(responseCode = "200", description = "채팅메세지 반환", content = {
 		@Content(mediaType = "application/json", schema = @Schema(implementation = ChatMessagesDto.class))})
 	public ResponseEntity<?> showMessages(@PathVariable long roomId,
+		@AuthenticationPrincipal UserPrincipal user,
 		@RequestParam(value = "lastId", required = false) Long lastMessageId,
 		@RequestParam(value = "page", defaultValue = "0") int page,
 		@RequestParam(value = "size", defaultValue = "30") int size) {
 
-		if (lastMessageId == null) {
-			lastMessageId = chatMessageService.findLastChatMessageIdInChatRoom(roomId) + 1L;
-		}
-
-		Slice<ChatMessagesDto> messageSlice = chatMessageService.findMessagesBeforeId(roomId, lastMessageId, 0,
-			size);
+		Slice<ChatMessagesDto> messageSlice = chatMessageService.findMessagesBeforeId(roomId, user.getMember().getId(),
+			lastMessageId, page, size);
 
 		return ResponseEntity.ok(messageSlice);
 	}
@@ -146,9 +141,7 @@ public class ChatRoomController {
 	@Operation(summary = "채팅방 나가기")
 	public ResponseEntity<?> exitChatRoom(@PathVariable Long chatRoomId, @AuthenticationPrincipal UserPrincipal user) {
 
-		if (!chatRoomService.isIncludeMe(user.getMember().getId(), chatRoomId)) {
-			return ResponseEntity.badRequest().body("권한이 없습니다.");
-		}
+		chatRoomService.requireMembership(user.getMember().getId(), chatRoomId);
 
 		chatMessageService.writeAndSend(chatRoomId, user.getMember().getName(), "퇴장", "deleted",
 			user.getMember().getId());
@@ -167,9 +160,7 @@ public class ChatRoomController {
 	public ResponseEntity<?> modifyChatRoomName(@PathVariable Long chatRoomId,
 		@AuthenticationPrincipal UserPrincipal user, @RequestBody final ModifyRequestBody modifyBody) {
 
-		if (!chatRoomService.isIncludeMe(user.getMember().getId(), chatRoomId)) {
-			return ResponseEntity.badRequest().body("권한이 없습니다.");
-		}
+		chatRoomService.requireMembership(user.getMember().getId(), chatRoomId);
 
 		chatRoomService.modifyChatRoomName(user.getMember().getId(), chatRoomId, modifyBody.getChatRoomName());
 

@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,7 @@ public class ChatMessageService {
 
 	@Transactional
 	public ChatMessage writeAndSend(long roomId, String writerName, String content, String eventType, long senderId) {
+		requireMembership(senderId, roomId);
 		ChatRoom chatRoom = chatRoomRepository.findById(roomId)
 			.orElseThrow(() -> new NoSuchElementException("채팅방이 존재하지 않습니다."));
 		;
@@ -74,9 +76,18 @@ public class ChatMessageService {
 
 	}
 
-	public Slice<ChatMessagesDto> findMessagesBeforeId(long roomId, Long lastMessageId, int page, int size) {
+	public Slice<ChatMessagesDto> findMessagesBeforeId(long roomId, long memberId, Long lastMessageId, int page,
+		int size) {
+		requireMembership(memberId, roomId);
+		long cursor = lastMessageId == null ? findLastChatMessageIdInChatRoom(roomId) + 1L : lastMessageId;
 		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
-		return chatMessageRepository.findByChatRoomIdAndIdLessThanOrderByIdDesc(roomId, lastMessageId, pageable);
+		return chatMessageRepository.findByChatRoomIdAndIdLessThanOrderByIdDesc(roomId, cursor, pageable);
+	}
+
+	private void requireMembership(long memberId, long roomId) {
+		if (!chatRoomMemberRepository.existsByChatRoomIdAndMemberId(roomId, memberId)) {
+			throw new AccessDeniedException("채팅방 멤버만 접근할 수 있습니다.");
+		}
 	}
 
 	public Long findLastChatMessageIdInChatRoom(long roomId) {

@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
 
 import com.example.be8arm.domain.chat.chatRoom.dto.ChatRoomDetailDto;
 import com.example.be8arm.domain.chat.chatRoom.entity.ChatRoom;
@@ -90,6 +91,12 @@ public class ChatRoomService {
 		return chatRoomMemberRepository.existsByChatRoomIdAndMemberId(roomId, memberId);
 	}
 
+	public void requireMembership(long memberId, long roomId) {
+		if (!isIncludeMe(memberId, roomId)) {
+			throw new AccessDeniedException("채팅방 멤버만 접근할 수 있습니다.");
+		}
+	}
+
 	public ChatRoomMember findChatRoomMemberByChatRoomIdAndMemberId(long memberId, long roomId) {
 		return chatRoomMemberRepository.findByChatRoomIdAndMemberId(roomId, memberId)
 			.orElseThrow(() -> new NoSuchElementException("채팅방 정보가 존재하지 않습니다."));
@@ -129,12 +136,14 @@ public class ChatRoomService {
 	}
 
 	@Transactional
-	public void setLastViewMessageIdToLastIdByRoomId(Long roomId) {
-		chatRoomMemberRepository.updateLastViewMessageIdWhenEnterRoom(roomId);
+	public void setLastViewMessageIdToLastIdByRoomId(long roomId, long memberId) {
+		requireMembership(memberId, roomId);
+		chatRoomMemberRepository.updateLastViewMessageIdWhenEnterRoom(roomId, memberId);
 	}
 
 	@Transactional
-	public void setLastViewMessageIdToCurrentIdByRoomId(long roomId, Long lastMessageId) {
-		chatRoomMemberRepository.setLastViewMessageIdToCurrentIdByRoomId(roomId, lastMessageId);
+	public void setLastViewMessageIdToCurrentIdByRoomId(long roomId, long memberId, Long lastMessageId) {
+		requireMembership(memberId, roomId);
+		chatRoomMemberRepository.setLastViewMessageIdToCurrentIdByRoomId(roomId, memberId, lastMessageId);
 	}
 }
