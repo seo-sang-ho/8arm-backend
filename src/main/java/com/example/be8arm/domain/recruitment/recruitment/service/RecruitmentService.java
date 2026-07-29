@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,6 +77,7 @@ public class RecruitmentService {
 
 		Recruitment existingRecruitment = recruitmentRepository.findById(id)
 			.orElseThrow(() -> new RuntimeException("해당 ID의 모집 공고를 찾을 수 없습니다."));
+		validateOwner(member, existingRecruitment);
 
 		existingRecruitment.setTitle(recruitmentUpdateRequestDto.getTitle());
 		existingRecruitment.setContent(recruitmentUpdateRequestDto.getContent());
@@ -96,8 +98,18 @@ public class RecruitmentService {
 	public void deleteRecruitment(Member member, Long id) {
 		Recruitment existingRecruitment = recruitmentRepository.findById(id)
 			.orElseThrow(() -> new RuntimeException("해당 ID의 모집 공고를 찾을 수 없습니다."));
+		validateOwner(member, existingRecruitment);
 
 		recruitmentRepository.delete(existingRecruitment);
+	}
+
+	private void validateOwner(Member actor, Recruitment recruitment) {
+		if (actor == null
+			|| actor.getId() == null
+			|| recruitment.getMember() == null
+			|| !actor.getId().equals(recruitment.getMember().getId())) {
+			throw new AccessDeniedException("모집글 작성자만 변경할 수 있습니다.");
+		}
 	}
 
 	public Page<RecruitmentListResponseDto> findMyRecruitmentList(Member member, Pageable pageable) {
