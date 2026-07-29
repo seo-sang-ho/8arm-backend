@@ -5,13 +5,17 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -71,9 +75,17 @@ public class SecurityConfig {
 			.authorizeHttpRequests(
 				auth ->
 					auth
-						.requestMatchers("/**").permitAll()  // 해당 API에 대해서는 모든 요청을 허가
-						.requestMatchers("/members/test").hasRole("USER") // USER 권한이 있어야 요청할 수 있음
+						.requestMatchers(HttpMethod.POST,
+							"/api/members/join",
+							"/api/members/login").permitAll()
+						.requestMatchers(HttpMethod.GET,
+							"/api/recruitments/list",
+							"/api/recruitments/list/*").permitAll()
 						.anyRequest().authenticated()
+			)
+			.exceptionHandling(exceptions -> exceptions
+				.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+				.accessDeniedHandler(new AccessDeniedHandlerImpl())
 			)
 			.cors(
 				httpSecurityCorsConfigurer -> httpSecurityCorsConfigurer.configurationSource(corsConfigurationSource()))
