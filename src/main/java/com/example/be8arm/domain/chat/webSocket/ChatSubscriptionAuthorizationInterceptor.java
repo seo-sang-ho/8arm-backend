@@ -33,6 +33,9 @@ public class ChatSubscriptionAuthorizationInterceptor implements ChannelIntercep
 	public Message<?> preSend(Message<?> message, MessageChannel channel) {
 		StompHeaderAccessor accessor =
 			MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
+		if (accessor != null && accessor.getCommand() == StompCommand.SEND) {
+			throw new AccessDeniedException("클라이언트 STOMP 전송은 허용되지 않습니다.");
+		}
 		if (accessor == null || accessor.getCommand() != StompCommand.SUBSCRIBE) {
 			return message;
 		}
@@ -41,13 +44,13 @@ public class ChatSubscriptionAuthorizationInterceptor implements ChannelIntercep
 		String destination = accessor.getDestination();
 		Matcher roomMatcher = ROOM_TOPIC.matcher(destination == null ? "" : destination);
 		if (roomMatcher.matches()) {
-			chatRoomService.requireMembership(memberId, Long.parseLong(roomMatcher.group(1)));
+			chatRoomService.requireMembership(memberId, parseDestinationId(roomMatcher.group(1)));
 			return message;
 		}
 
 		Matcher listMatcher = LIST_TOPIC.matcher(destination == null ? "" : destination);
 		if (listMatcher.matches()
-			&& memberId == Long.parseLong(listMatcher.group(1))) {
+			&& memberId == parseDestinationId(listMatcher.group(1))) {
 			return message;
 		}
 
@@ -63,5 +66,13 @@ public class ChatSubscriptionAuthorizationInterceptor implements ChannelIntercep
 			throw new AccessDeniedException("인증된 사용자만 채팅을 구독할 수 있습니다.");
 		}
 		return user.getMember().getId();
+	}
+
+	private long parseDestinationId(String value) {
+		try {
+			return Long.parseLong(value);
+		} catch (NumberFormatException exception) {
+			throw new AccessDeniedException("유효하지 않은 채팅 구독 경로입니다.", exception);
+		}
 	}
 }

@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 	private final ChatSubscriptionAuthorizationInterceptor chatSubscriptionAuthorizationInterceptor;
+	private final ChatDeliveryAuthorizationInterceptor chatDeliveryAuthorizationInterceptor;
 
 	@Value("${custom.front.baseUrl}")
 	private String webAppUrl;
@@ -35,5 +36,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 	@Override
 	public void configureClientInboundChannel(ChannelRegistration registration) {
 		registration.interceptors(chatSubscriptionAuthorizationInterceptor);
+	}
+
+	@Override
+	public void configureClientOutboundChannel(ChannelRegistration registration) {
+		registration.interceptors(chatDeliveryAuthorizationInterceptor);
 	}
 }

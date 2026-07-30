@@ -156,7 +156,7 @@ public class ChatRoomController {
 	@PatchMapping("/modify/{chatRoomId}")
 	@Operation(summary = "채팅방 이름 수정", description = "지정된 채팅방의 이름을 수정합니다.")
 	@ApiResponse(responseCode = "200", description = "성공적으로 수정됨")
-	@ApiResponse(responseCode = "400", description = "권한이 없습니다.", content = @Content(mediaType = "application/json", schema = @Schema(implementation = String.class)))
+	@ApiResponse(responseCode = "403", description = "권한이 없습니다.", content = @Content(mediaType = "application/json", schema = @Schema(implementation = String.class)))
 	public ResponseEntity<?> modifyChatRoomName(@PathVariable Long chatRoomId,
 		@AuthenticationPrincipal UserPrincipal user, @RequestBody final ModifyRequestBody modifyBody) {
 

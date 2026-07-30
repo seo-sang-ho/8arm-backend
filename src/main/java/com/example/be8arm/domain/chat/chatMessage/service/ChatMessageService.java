@@ -46,8 +46,7 @@ public class ChatMessageService {
 		return chatMessage;
 	}
 
-	@Transactional
-	public ChatMessage writeMessage(ChatRoom chatRoom, String writerName, String content, long senderId) {
+	private ChatMessage writeMessage(ChatRoom chatRoom, String writerName, String content, long senderId) {
 		ChatMessage chatMessage = ChatMessage.builder()
 			.chatRoom(chatRoom)
 			.writerName(writerName)
@@ -61,7 +60,7 @@ public class ChatMessageService {
 		return chatMessage;
 	}
 
-	public void sendMessageToRoomAndList(ChatRoom chatRoom, WriteResponseBody writeBody) {
+	private void sendMessageToRoomAndList(ChatRoom chatRoom, WriteResponseBody writeBody) {
 		//채팅방에 메세지 보내기
 		messagingTemplate.convertAndSend("/topic/chat/room/" + chatRoom.getId() + "/message", writeBody);
 

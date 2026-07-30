@@ -58,6 +58,13 @@ class ChatSubscriptionAuthorizationInterceptorTest {
 		return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
 	}
 
+	private Message<byte[]> send(String destination, Authentication auth) {
+		StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.SEND);
+		accessor.setDestination(destination);
+		accessor.setUser(auth);
+		return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
+	}
+
 	@Test
 	void memberCanSubscribeToRoomTopic() {
 		Message<byte[]> message = subscribe(
@@ -120,6 +127,32 @@ class ChatSubscriptionAuthorizationInterceptorTest {
 	void unknownTopicIsDenied() {
 		Message<byte[]> message = subscribe(
 			"/topic/chat/unknown", authentication(2L));
+
+		assertThatThrownBy(() -> interceptor.preSend(message, channel))
+			.isInstanceOf(AccessDeniedException.class);
+	}
+
+	@Test
+	void authenticatedSendIsDenied() {
+		Message<byte[]> message = send(
+			"/topic/chat/room/10/message", authentication(2L));
+
+		assertThatThrownBy(() -> interceptor.preSend(message, channel))
+			.isInstanceOf(AccessDeniedException.class);
+	}
+
+	@Test
+	void anonymousSendIsDenied() {
+		Message<byte[]> message = send("/topic/chat/room/10/message", null);
+
+		assertThatThrownBy(() -> interceptor.preSend(message, channel))
+			.isInstanceOf(AccessDeniedException.class);
+	}
+
+	@Test
+	void overflowingRoomIdIsDenied() {
+		Message<byte[]> message = subscribe(
+			"/topic/chat/room/9223372036854775808/message", authentication(2L));
 
 		assertThatThrownBy(() -> interceptor.preSend(message, channel))
 			.isInstanceOf(AccessDeniedException.class);

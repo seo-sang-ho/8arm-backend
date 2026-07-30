@@ -104,6 +104,7 @@ public class ChatRoomService {
 
 	@Transactional
 	public boolean deleteChatRoomByMemberIdAndChatRoomId(long memberId, long chatRoomId) {
+		requireMembership(memberId, chatRoomId);
 		//삭제된 chatRoomMember의 개수를 리턴해서 0보다 크다면 삭제되었다고 판단
 		Long successCode = chatRoomMemberRepository.deleteByChatRoomIdAndMemberId(chatRoomId, memberId);
 
@@ -120,6 +121,7 @@ public class ChatRoomService {
 
 	@Transactional
 	public void modifyChatRoomName(long memberId, long chatRoomId, String chatRoomName) {
+		requireMembership(memberId, chatRoomId);
 		ChatRoomMember chatRoomMember = chatRoomMemberRepository.findByChatRoomIdAndMemberId(chatRoomId,
 			memberId).orElseThrow();
 		chatRoomMember.setChatRoomName(chatRoomName);

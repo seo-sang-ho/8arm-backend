@@ -3,6 +3,7 @@ package com.example.be8arm.global.jwt;
 import java.io.IOException;
 
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.GenericFilterBean;
@@ -31,8 +32,15 @@ public class JwtAuthenticationFilter extends GenericFilterBean {
 		if (accessToken != null && jwtTokenProvider.validateToken(accessToken)) {
 			// 토큰이 유효할 경우 토큰에서 Authentication 객체를 가지고 와서 SecurityContext에 저장
 			HttpServletResponse httpResponse = (HttpServletResponse)response;
-			Authentication authentication = jwtTokenProvider.getAuthentication(accessToken, refreshToken, httpResponse);
-			SecurityContextHolder.getContext().setAuthentication(authentication);
+			try {
+				Authentication authentication =
+					jwtTokenProvider.getAuthentication(accessToken, refreshToken, httpResponse);
+				SecurityContextHolder.getContext().setAuthentication(authentication);
+			} catch (AuthenticationException exception) {
+				SecurityContextHolder.clearContext();
+				httpResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+				return;
+			}
 
 		}
 		chain.doFilter(request, response);
